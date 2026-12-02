@@ -2,7 +2,9 @@
 
 Connect your AI client to **your existing NextCue installation** through a local MCP server. The client launches this Python process over stdio; it calls your instance's authenticated HTTPS JSON API. Tool definitions run locally, while business rules, authorization and data stay on your DELL, NAS or other NextCue host.
 
-[Download v0.6.1](https://github.com/samhu70/nextcue-mcp/releases/tag/v0.6.1) · [Agent setup](INSTALL_WITH_AGENT.md) · [46-tool workflow guide](MCP_CAPABILITIES.md)
+[Download v0.6.2](https://github.com/samhu70/nextcue-mcp/releases/tag/v0.6.2) · [Agent setup](INSTALL_WITH_AGENT.md) · [Workflow guide](MCP_CAPABILITIES.md)
+
+v0.6.2 supports account notes on Preview 27 or newer and capability-gated recurring task creation, stopping and scoped edits on compatible instances.
 
 ```text
 AI client → local NextCue MCP process → HTTPS /api/v1 → your NextCue instance

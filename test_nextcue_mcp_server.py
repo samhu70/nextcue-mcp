@@ -165,6 +165,42 @@ class ServerTests(unittest.TestCase):
         self.assertEqual("queued", result["structuredContent"]["requestState"])
         self.assertEqual([("/operations/request_local_backup", {"requestId": identifier})], api.calls)
 
+    def test_account_notes_are_discoverable_and_forwarded(self):
+        class RecordsApi:
+            def __init__(self): self.calls = []
+            def capabilities(self): return {"create_service_record", "update_service_record"}
+            def request(self, path, arguments):
+                self.calls.append((path, arguments))
+                return {"ok": True}, False
+        api = RecordsApi()
+        server = local.Server(api)
+        server.initialized = True
+        tools = {tool["name"]: tool for tool in server.dispatch({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["tools"]}
+        create = tools["create_service_record"]["inputSchema"]["properties"]["input"]["properties"]
+        changes = tools["update_service_record"]["inputSchema"]["properties"]["input"]["properties"]["changes"]["properties"]
+        self.assertEqual(4000, create["notes"]["maxLength"])
+        self.assertEqual(4000, changes["notes"]["maxLength"])
+        args = {"input": {"recordId": "id", "changes": {"notes": "First\nSecond"}}}
+        server.dispatch({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "update_service_record", "arguments": args}})
+        self.assertEqual([("/operations/update_service_record", args)], api.calls)
+
+    def test_recurrence_tools_follow_instance_capabilities_and_forward_arguments(self):
+        class RecurrenceApi:
+            def __init__(self): self.calls = []
+            def capabilities(self): return {"create_recurring_task", "get_task_recurrence", "stop_task_recurrence"}
+            def request(self, path, arguments):
+                self.calls.append((path, arguments))
+                return {"id": "first"}, False
+        api = RecurrenceApi()
+        server = local.Server(api)
+        server.initialized = True
+        tools = server.dispatch({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["tools"]
+        self.assertEqual({"create_recurring_task", "get_task_recurrence", "stop_task_recurrence"}, {tool["name"] for tool in tools})
+        args = {"input": {"title": "Review", "start": "2027-01-31", "timeZoneId": "UTC"},
+                "recurrence": {"mode": "Calendar", "unit": "Month", "interval": 1}}
+        server.dispatch({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "create_recurring_task", "arguments": args}})
+        self.assertEqual([("/operations/create_recurring_task", args)], api.calls)
+
     def test_handshake_notifications_ping_calls_and_eof_have_clean_stdio(self):
         messages = [
             {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}},
@@ -179,7 +215,7 @@ class ServerTests(unittest.TestCase):
         local.serve(local.Server(FakeApi()), io.BytesIO(b"".join(json.dumps(message).encode() + b"\n" for message in messages)), output)
         responses = [json.loads(line) for line in output.getvalue().splitlines()]
         self.assertEqual([1, 2, 3, 4, 5, 6], [response["id"] for response in responses])
-        self.assertEqual("0.6.1", responses[0]["result"]["serverInfo"]["version"])
+        self.assertEqual("0.6.2", responses[0]["result"]["serverInfo"]["version"])
         self.assertEqual("test-user", responses[3]["result"]["structuredContent"]["userId"])
         self.assertTrue(responses[4]["result"]["isError"])
         self.assertNotIn("structuredContent", responses[5]["result"])

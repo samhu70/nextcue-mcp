@@ -400,6 +400,14 @@
               ],
               "maxLength": 200
             },
+            "notes": {
+              "description": "Account notes, up to 4000 characters, visible to workspace members and retained in record history. Never include passwords, OTPs or private keys.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 4000
+            },
             "passwordManager": {
               "description": "Password manager name only; provide together with passwordReference. Never send a password, OTP or recovery code.",
               "type": [
@@ -536,6 +544,230 @@
     },
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_task_recurrence",
+    "description": "Read the NextCue recurrence rule and stopped state for an accessible task occurrence. taskId must identify a task returned by search_tasks or get_task. Google Calendar recurring events use a separate series.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "taskId"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_recurring_task",
+    "description": "Create an independent NextCue recurring task series and its first occurrence. input has the same task fields as create_task and must include a scheduled start or due and timeZoneId. recurrence.mode is Calendar (fixed local calendar) or AfterCompletion (next occurrence after actual completion); unit is Day, Week, Month or Year and interval defaults to 1. Optional count includes the first occurrence; until is an inclusive local YYYY-MM-DD date; choose at most one. Missed calendar occurrences are restored without sending past reminders; DST gaps move forward and ambiguous times use the earlier instant. AfterCompletion requires a due date and matching date/timestamp types. Each occurrence has its own task ID. To edit this occurrence or apply changes to following occurrences, use update_task with recurrenceScope. Use stop_task_recurrence to stop the series. Reuse requestId only for identical retries.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "object",
+          "properties": {
+            "requestId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "workspaceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 8000
+            },
+            "nextAction": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 2000
+            },
+            "tags": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "serviceRecordId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "assigneeUserId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 450
+            },
+            "start": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 64
+            },
+            "due": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 64
+            },
+            "timeZoneId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 100
+            },
+            "reminderMinutesBefore": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 525600
+            },
+            "reminderReference": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "Start",
+                "Due",
+                null
+              ]
+            },
+            "reminderEmail": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "title"
+          ]
+        },
+        "recurrence": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "Calendar",
+                "AfterCompletion"
+              ]
+            },
+            "unit": {
+              "type": "string",
+              "enum": [
+                "Day",
+                "Week",
+                "Month",
+                "Year"
+              ]
+            },
+            "interval": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "count": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "until": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          },
+          "required": [
+            "mode",
+            "unit"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "input",
+        "recurrence"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "stop_task_recurrence",
+    "description": "Stop a NextCue task series using an occurrence taskId, requestId and current expectedVersion. Unstarted future active occurrences move to trash and their reminders are cancelled; started or completed occurrences remain. Returns affected task IDs. Ask for explicit intent to stop the series. Identical retries reuse requestId.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expectedVersion": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "taskId",
+        "requestId",
+        "expectedVersion"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
       "openWorldHint": false
     }
   },
@@ -2049,6 +2281,14 @@
                     "null"
                   ]
                 },
+                "notes": {
+                  "description": "Account notes, up to 4000 characters, visible to workspace members and retained in record history. Never include passwords, OTPs or private keys.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 4000
+                },
                 "passwordManager": {
                   "description": "Password manager name only, paired with passwordReference. Never send credentials.",
                   "type": [
@@ -2140,7 +2380,7 @@
   },
   {
     "name": "update_task",
-    "description": "Update task details, tags, assignment or planned dates using expectedVersion. Omitted fields remain unchanged; clear flags explicitly remove optional fields. A timestamp start without a deadline defaults to 30 minutes, including when clearDue is used. With outbound calendar sync enabled, a single Start or Due date publishes as an all-day event on that date. Tags replaces the entire tag list; an empty array clears it. Reuse requestId only for identical retries; after a version conflict, read again and use a new requestId for revised content. No reminders or recurrence are implemented.",
+    "description": "Update task details, tags, assignment or planned dates using expectedVersion. Omitted fields remain unchanged; clear flags explicitly remove optional fields. A timestamp start without a deadline defaults to 30 minutes, including when clearDue is used. With outbound calendar sync enabled, a single Start or Due date publishes as an all-day event on that date. Tags replaces the entire tag list; an empty array clears it. Reuse requestId only for identical retries; after a version conflict, read again and use a new requestId for revised content. For a NextCue recurring task, recurrenceScope defaults to This. Use Following only when the user requests editing this and later occurrences. This updates supplied fields on later open tasks and their generation template. Earlier and later closed tasks are preserved. The response lists affectedTaskIds. Optional advance reminder: reminderMinutesBefore (1–525600), reminderReference (Start or Due), reminderEmail (default true). Reminders notify the task assignee in-app and optionally via configured instance email. Date-only references use 09:00 in the task time zone; days mean 24 hours. Update settings explicitly or use clearReminder to disable. Phone OS push is not implemented.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2159,6 +2399,17 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 2147483647
+            },
+            "recurrenceScope": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "This",
+                "Following",
+                null
+              ]
             },
             "title": {
               "type": [
@@ -2239,6 +2490,35 @@
                 "null"
               ],
               "maxLength": 450
+            },
+            "reminderMinutesBefore": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 525600
+            },
+            "reminderReference": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "Start",
+                "Due",
+                null
+              ]
+            },
+            "reminderEmail": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "clearReminder": {
+              "type": "boolean",
+              "default": false
             }
           },
           "additionalProperties": false
